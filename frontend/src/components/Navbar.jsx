@@ -1,67 +1,69 @@
-import { Link, useNavigate } from "react-router-dom";
+
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const user = JSON.parse(
-    localStorage.getItem("user") || "null"
+  let user = null;
+
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    localStorage.removeItem("user");
+  }
+
+  const token = localStorage.getItem("token");
+
+  // Public pages should show only the portal brand
+  const isPublicPage = ["/", "/login", "/register"].includes(
+    location.pathname
   );
+
+  // Show dashboard links only for authenticated users
+  const isAuthenticated = Boolean(token && user && user.role);
 
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    sessionStorage.clear();
 
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   return (
     <nav className="navbar">
       <div className="navbar-container">
 
-        <Link
-          to="/"
-          className="navbar-brand"
-        >
+        <Link to="/" className="navbar-brand">
           Service Provider Portal
         </Link>
 
-        <div className="navbar-links">
+        {!isPublicPage && isAuthenticated && (
+          <div className="navbar-links">
 
-          {/* PROVIDER LINKS */}
-          {user?.role === "provider" && (
-            <>
-              <Link to="/provider">
-                Dashboard
-              </Link>
+            {user.role === "provider" && (
+              <>
+                <Link to="/provider">Dashboard</Link>
+                <Link to="/provider/profile">Profile</Link>
+                <Link to="/provider/status">Status</Link>
+              </>
+            )}
 
-              <Link to="/provider/profile">
-                Profile
-              </Link>
+            {user.role === "admin" && (
+              <Link to="/admin">Admin Dashboard</Link>
+            )}
 
-              <Link to="/provider/status">
-                Status
-              </Link>
-            </>
-          )}
-
-          {/* ADMIN LINK */}
-          {user?.role === "admin" && (
-            <Link to="/admin">
-              Admin Dashboard
-            </Link>
-          )}
-
-          {/* LOGOUT */}
-          {user && (
             <button
               className="logout-button"
               onClick={logout}
             >
               Logout
             </button>
-          )}
 
-        </div>
+          </div>
+        )}
+
       </div>
     </nav>
   );
